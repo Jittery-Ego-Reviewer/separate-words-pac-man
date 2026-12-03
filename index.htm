@@ -287,11 +287,11 @@
         <span id="hudScore" class="font-arcade text-xs sm:text-base text-yellow-300 mt-0.5">0</span>
       </div>
 
-      <!-- 34 Emoji Obstacles Progress -->
+      <!-- Current Round Emoji Obstacles Progress (8–10 per round) -->
       <div class="flex flex-col items-center justify-center border-x border-slate-800 px-2">
-        <span class="text-[10px] sm:text-xs text-amber-300 font-bold tracking-wider">🚧 突破障礙</span>
+        <span id="hudRoundLabel" class="text-[10px] sm:text-xs text-amber-300 font-bold tracking-wider">第 1 回合 🚧</span>
         <div class="w-full max-w-[120px] flex flex-col items-center gap-1 mt-1">
-          <span id="hudObstacleText" class="text-xs sm:text-sm font-black text-cyan-300 leading-none">0 / 34</span>
+          <span id="hudObstacleText" class="text-xs sm:text-sm font-black text-cyan-300 leading-none">0 / 9</span>
           <div class="w-full h-2 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
             <div id="hudObstacleBar" class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -348,7 +348,7 @@
           <span class="inline-flex sm:hidden items-center gap-1 bg-slate-900/90 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
             👆 滑動畫面或按方向鍵移動
           </span>
-          <span class="hidden md:inline text-slate-400">操控食鬼撞向迷宮中的 34 個 Emoji 障礙解鎖詞語</span>
+          <span class="hidden md:inline text-slate-400">每回合隨機出現 8–10 個 Emoji 障礙，輕鬆探索並解鎖詞語</span>
         </div>
 
         <button id="btnRestart" class="arcade-btn btn-slate px-3 py-1.5 text-xs">
@@ -690,6 +690,7 @@
       const overlayContent = document.getElementById('overlayContent');
 
       const hudScore = document.getElementById('hudScore');
+      const hudRoundLabel = document.getElementById('hudRoundLabel');
       const hudObstacleText = document.getElementById('hudObstacleText');
       const hudObstacleBar = document.getElementById('hudObstacleBar');
       const hudLives = document.getElementById('hudLives');
@@ -727,7 +728,7 @@
          6. GAME STATE MANAGEMENT
          ======================================================= */
       const state = {
-        mode: 'start', // 'start' | 'playing' | 'paused' | 'word_popup' | 'dying' | 'gameover' | 'victory'
+        mode: 'start', // 'start' | 'playing' | 'paused' | 'word_popup' | 'round_clear' | 'dying' | 'gameover' | 'victory'
         prevModeBeforeBank: null,
         shuffleOrder: true,
 
@@ -737,13 +738,18 @@
         lives: 3,
         level: 1,
 
+        // Round pacing: 8–10 random words per round for spacious maze navigation
+        round: 1,
+        roundTargetCount: 9,
+        roundClearedCount: 0,
+
         // Vocabulary progression
-        wordDeck: [],          // Ordered or shuffled list of 26 indices
+        wordDeck: [],          // Ordered or shuffled list of all 34 indices
         unlockedIndices: [],   // Indices unlocked so far
         activeWordObj: null,   // Currently shown word object
         modalOpenedAt: 0,      // Prevent accidental instant Spacebar skip
 
-        // 26 Emoji Obstacles on the maze
+        // Active round's Emoji Obstacles on the maze
         obstacles: [],         // [{ col, row, emoji, cleared }]
         pendingObstacle: null, // Obstacle currently triggering the word modal
         hasMoved: false,       // Wait for player's first steering input
@@ -794,16 +800,27 @@
         state.candiesRemaining = count;
       }
 
-      function generateObstacles() {
-        // Gather all safe normal-candy corridor tiles (avoiding spawn, immediate spawn neighbors, power candies, ghost house & tunnels)
+      function computeRoundWordCount(remaining) {
+        // Choose 8–10 words per round while preventing tiny leftover rounds
+        if (remaining <= 10) return remaining;
+        if (remaining <= 18) return Math.ceil(remaining / 2);
+        const minAllowed = 8;
+        const maxAllowed = Math.min(10, remaining - 16);
+        if (maxAllowed <= minAllowed) return minAllowed;
+        return minAllowed + Math.floor(Math.random() * (maxAllowed - minAllowed + 1));
+      }
+
+      function generateObstacles(targetCount = 9) {
+        // Gather safe corridor tiles far enough from spawn so the student can navigate freely first
         const candidates = [];
         for (let r = 0; r < GRID_SIZE; r++) {
           for (let c = 0; c < GRID_SIZE; c++) {
             if (state.grid[r][c] !== 0) continue;
             // Exclude ghost house interior & perimeter gate
             if (r >= 7 && r <= 11 && c >= 6 && c <= 12) continue;
-            // Exclude Pac-Man starting corridor neighborhood so player must actively steer
-            if (r === 15 && c >= 7 && c <= 11) continue;
+            // Keep a generous breathing zone around Pac-Man's starting spot (9, 15)
+            const distFromSpawn = Math.abs(c - 9) + Math.abs(r - 15);
+            if (distFromSpawn < 5) continue;
             // Exclude outer tunnel entrances
             if (r === 9 && (c <= 1 || c >= GRID_SIZE - 2)) continue;
             candidates.push({ col: c, row: r });
@@ -816,24 +833,24 @@
           [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
         }
 
-        // Pick 26 well-spaced positions across the maze (prefer Manhattan distance >= 3, then >= 2, then any)
+        // Pick 8–10 widely spaced positions across the maze so obstacles feel evenly spread out
         const chosen = [];
-        const targetCount = VOCAB_LIST.length;
-        const minDistances = [3, 2, 1];
+        const desiredCount = Math.min(targetCount, candidates.length);
+        const minDistances = [6, 5, 4, 3, 2, 1];
 
         for (const minDist of minDistances) {
           for (const tile of candidates) {
-            if (chosen.length >= targetCount) break;
+            if (chosen.length >= desiredCount) break;
             if (chosen.some(p => p.col === tile.col && p.row === tile.row)) continue;
             const farEnough = chosen.every(p => (Math.abs(p.col - tile.col) + Math.abs(p.row - tile.row)) >= minDist);
             if (farEnough) {
               chosen.push(tile);
             }
           }
-          if (chosen.length >= targetCount) break;
+          if (chosen.length >= desiredCount) break;
         }
 
-        // Shuffle emojis for fresh variety each game
+        // Shuffle emojis for fresh variety each round
         const emojis = [...OBSTACLE_EMOJIS];
         for (let i = emojis.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -904,7 +921,7 @@
             x: 9,
             y: 7,
             dir: DIRS.left,
-            speed: 4.15,
+            speed: 3.85,
             inHouse: false,
             releaseTimer: 0,
             frightened: false,
@@ -917,9 +934,9 @@
             x: 9,
             y: 9,
             dir: DIRS.up,
-            speed: 4.0,
+            speed: 3.7,
             inHouse: true,
-            releaseTimer: fullReset ? 2.5 : 1.8,
+            releaseTimer: fullReset ? 2.8 : 2.0,
             frightened: false,
             eaten: false
           },
@@ -930,9 +947,9 @@
             x: 8,
             y: 9,
             dir: DIRS.right,
-            speed: 3.9,
+            speed: 3.6,
             inHouse: true,
-            releaseTimer: fullReset ? 5.5 : 4.0,
+            releaseTimer: fullReset ? 6.0 : 4.2,
             frightened: false,
             eaten: false
           },
@@ -943,9 +960,9 @@
             x: 10,
             y: 9,
             dir: DIRS.left,
-            speed: 3.8,
+            speed: 3.5,
             inHouse: true,
-            releaseTimer: fullReset ? 8.5 : 6.5,
+            releaseTimer: fullReset ? 9.0 : 6.8,
             frightened: false,
             eaten: false
           }
@@ -960,6 +977,7 @@
         state.score = 0;
         state.lives = 3;
         state.level = 1;
+        state.round = 1;
         state.wordDeck = buildWordDeck();
         state.unlockedIndices = [];
         state.activeWordObj = null;
@@ -968,8 +986,37 @@
         state.particles = [];
         state.floatingTexts = [];
 
+        state.roundTargetCount = computeRoundWordCount(state.wordDeck.length);
+        state.roundClearedCount = 0;
+
         cloneMaze();
-        generateObstacles();
+        generateObstacles(state.roundTargetCount);
+        resetEntities(true);
+
+        hideOverlay();
+        closeWordModalSilent();
+        state.mode = 'playing';
+        updateHUD();
+        updatePauseButtonUI();
+      }
+
+      function startNextRound() {
+        const remaining = state.wordDeck.length - state.unlockedIndices.length;
+        if (remaining <= 0) {
+          startNewGame();
+          return;
+        }
+
+        state.round++;
+        state.level++;
+        state.roundTargetCount = computeRoundWordCount(remaining);
+        state.roundClearedCount = 0;
+        state.pendingObstacle = null;
+        state.particles = [];
+        state.floatingTexts = [];
+
+        cloneMaze();
+        generateObstacles(state.roundTargetCount);
         resetEntities(true);
 
         hideOverlay();
@@ -988,11 +1035,13 @@
         const totalWords = VOCAB_LIST.length;
         badgeWordCount.textContent = `${unlockedCount}/${totalWords}`;
 
-        // Update Obstacle Progress Bar
-        const pct = Math.min(100, Math.round((unlockedCount / totalWords) * 100));
+        // Update Current Round Obstacle Progress Bar
+        hudRoundLabel.textContent = `第 ${state.round} 回合 🚧`;
+        const target = Math.max(1, state.roundTargetCount);
+        const pct = Math.min(100, Math.round((state.roundClearedCount / target) * 100));
         hudObstacleText.textContent = unlockedCount >= totalWords
-          ? '★ 全部突破 ★'
-          : `${unlockedCount} / ${totalWords}`;
+          ? '★ 全部通關 ★'
+          : `${state.roundClearedCount} / ${target}`;
         hudObstacleBar.style.width = `${pct}%`;
 
         // Update Lives Icons
@@ -1033,9 +1082,9 @@
           </h2>
           <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
             親自操控食鬼在迷宮穿梭、吃糖果並避開幽靈！<br/>
-            迷宮內設有 <strong class="text-yellow-300">${total} 個 Emoji 障礙 🚧🔥🌵</strong>，<br/>
-            撞到障礙便會彈出中文詞語，點擊 <strong class="text-amber-300">💡 燈泡</strong> 可看例句提示。<br/>
-            突破全部 <strong class="text-cyan-300">${total} 個障礙</strong> 即完成挑戰！
+            每回合只會隨機出現 <strong class="text-yellow-300">8–10 個 Emoji 障礙 🚧🔥🌵</strong>，<br/>
+            讓你享受探索樂趣；撞到障礙會彈出詞語，點 <strong class="text-amber-300">💡 燈泡</strong> 可看例句。<br/>
+            分回合輕鬆收集全部 <strong class="text-cyan-300">${total} 個詞語</strong>！
           </p>
 
           <!-- Word Order Toggle -->
@@ -1069,12 +1118,47 @@
         showOverlay(`
           <div class="text-4xl mb-1">⏸️</div>
           <h2 class="text-2xl font-black text-yellow-300">遊戲已暫停</h2>
-          <p class="text-sm text-slate-300">已收集 ${state.unlockedIndices.length} / ${VOCAB_LIST.length} 個詞語</p>
+          <p class="text-sm text-slate-300">第 ${state.round} 回合：${state.roundClearedCount} / ${state.roundTargetCount} · 總收集 ${state.unlockedIndices.length} / ${VOCAB_LIST.length}</p>
           <button id="btnResumeOverlay" class="arcade-btn btn-emerald px-8 py-3 text-base w-full max-w-[220px]">
             繼續遊戲 ▶
           </button>
         `);
         document.getElementById('btnResumeOverlay').addEventListener('click', togglePause);
+      }
+
+      function showRoundClearOverlay() {
+        state.mode = 'round_clear';
+        state.score += 300;
+        updateHUD();
+        audio.playVictory();
+
+        const remaining = VOCAB_LIST.length - state.unlockedIndices.length;
+        showOverlay(`
+          <div class="text-5xl animate-bounce">🎉</div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+            ROUND ${state.round} CLEAR · +300 分
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-yellow-300 drop-shadow-[0_0_12px_rgba(250,204,21,0.7)]">
+            第 ${state.round} 回合完成！
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            本回合已成功突破 <strong class="text-yellow-300">${state.roundTargetCount} 個障礙</strong>！<br/>
+            累計已解鎖 <strong class="text-cyan-300">${state.unlockedIndices.length} / ${VOCAB_LIST.length}</strong> 個詞語（尚餘 ${remaining} 個）
+          </p>
+          <div class="flex flex-col gap-2.5 w-full max-w-[260px]">
+            <button id="btnNextRound" class="arcade-btn btn-yellow w-full py-3 text-base">
+              <span>進入第 ${state.round + 1} 回合</span>
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+            <button id="btnRoundBank" class="arcade-btn btn-blue w-full py-2.5 text-sm">📖 溫習已收集詞語</button>
+          </div>
+        `);
+
+        document.getElementById('btnNextRound').addEventListener('click', () => {
+          audio.ensureContext();
+          startNextRound();
+        });
+        document.getElementById('btnRoundBank').addEventListener('click', openWordBank);
       }
 
       function showGameOverOverlay() {
@@ -1171,7 +1255,7 @@
         // Populate Modal UI
         const obsEmoji = obstacle ? obstacle.emoji : '🚧';
         modalObstacleBadge.textContent = `${obsEmoji} 遇到障礙！突破詞語關卡`;
-        modalWordProgress.textContent = `第 ${state.unlockedIndices.length} / ${VOCAB_LIST.length} 個`;
+        modalWordProgress.textContent = `本回 ${state.roundClearedCount + 1}/${state.roundTargetCount} · 總計 ${state.unlockedIndices.length}/${VOCAB_LIST.length}`;
         modalWordText.textContent = wordObj.word;
 
         // Reset Light Bulb & Hint Box to collapsed/unlit state
@@ -1245,6 +1329,7 @@
           const obs = state.pendingObstacle;
           obs.cleared = true;
           state.pendingObstacle = null;
+          state.roundClearedCount++;
           state.score += 100;
           spawnCandyParticles(obs.col, obs.row, '#facc15', 16);
           state.floatingTexts.push({
@@ -1258,9 +1343,15 @@
           updateHUD();
         }
 
-        // Check if player just cleared the 26th obstacle!
+        // Check if player just unlocked the final word of the entire 34-word list!
         if (state.unlockedIndices.length >= VOCAB_LIST.length && !state.victoryShown) {
           showVictoryOverlay();
+          return;
+        }
+
+        // Check if all 8–10 obstacles in the current round are cleared!
+        if (state.roundClearedCount >= state.roundTargetCount) {
+          showRoundClearOverlay();
           return;
         }
 
@@ -2250,8 +2341,11 @@
       function bootGame() {
         if (hasBooted) return;
         hasBooted = true;
+        state.round = 1;
+        state.roundTargetCount = computeRoundWordCount(VOCAB_LIST.length);
+        state.roundClearedCount = 0;
         cloneMaze();
-        generateObstacles();
+        generateObstacles(state.roundTargetCount);
         resetEntities(true);
         updateHUD();
         resizeCanvas();
