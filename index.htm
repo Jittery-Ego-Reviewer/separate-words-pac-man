@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>食鬼拆字配詞大冒險 | Pac-Word Arcade</title>
+  <title>詞語食鬼大冒險 | Pac-Word Arcade</title>
   <!-- Tailwind CSS for responsive layout utilities -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Retro Arcade Pixel Font + Crisp Traditional Chinese Font -->
@@ -251,7 +251,7 @@
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
           <span>詞庫</span>
-          <span id="badgeWordCount" class="bg-blue-950/80 text-yellow-300 px-1.5 py-0.5 rounded-md text-xs font-bold">0/26</span>
+          <span id="badgeWordCount" class="bg-blue-950/80 text-yellow-300 px-1.5 py-0.5 rounded-md text-xs font-bold">0/34</span>
         </button>
 
         <button id="btnSound" class="arcade-btn btn-slate p-2 sm:px-3 sm:py-2 text-xs sm:text-sm" title="音效開關" aria-label="音效開關">
@@ -287,11 +287,11 @@
         <span id="hudScore" class="font-arcade text-xs sm:text-base text-yellow-300 mt-0.5">0</span>
       </div>
 
-      <!-- 26 Emoji Obstacles Progress -->
+      <!-- 34 Emoji Obstacles Progress -->
       <div class="flex flex-col items-center justify-center border-x border-slate-800 px-2">
         <span class="text-[10px] sm:text-xs text-amber-300 font-bold tracking-wider">🚧 突破障礙</span>
         <div class="w-full max-w-[120px] flex flex-col items-center gap-1 mt-1">
-          <span id="hudObstacleText" class="text-xs sm:text-sm font-black text-cyan-300 leading-none">0 / 26</span>
+          <span id="hudObstacleText" class="text-xs sm:text-sm font-black text-cyan-300 leading-none">0 / 34</span>
           <div class="w-full h-2 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
             <div id="hudObstacleBar" class="h-full bg-gradient-to-r from-amber-400 via-pink-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
           </div>
@@ -348,7 +348,7 @@
           <span class="inline-flex sm:hidden items-center gap-1 bg-slate-900/90 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
             👆 滑動畫面或按方向鍵移動
           </span>
-          <span class="hidden md:inline text-slate-400">操控食鬼撞向迷宮中的 26 個 Emoji 障礙解鎖詞語</span>
+          <span class="hidden md:inline text-slate-400">操控食鬼撞向迷宮中的 34 個 Emoji 障礙解鎖詞語</span>
         </div>
 
         <button id="btnRestart" class="arcade-btn btn-slate px-3 py-1.5 text-xs">
@@ -374,7 +374,7 @@
           🚧 遇到障礙！突破詞語關卡
         </span>
         <span id="modalWordProgress" class="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/40 text-cyan-300">
-          第 1 / 26 個
+          第 1 / 34 個
         </span>
       </div>
 
@@ -445,7 +445,7 @@
           <h2 class="text-lg font-black text-yellow-300 flex items-center gap-2">
             <span>📖</span> 詞語收集冊
           </h2>
-          <p id="wordBankSubtitle" class="text-xs text-slate-400 mt-0.5">已解鎖 0 / 26 個詞語</p>
+          <p id="wordBankSubtitle" class="text-xs text-slate-400 mt-0.5">已解鎖 0 / 34 個詞語</p>
         </div>
         <button id="btnCloseWordBank" class="arcade-btn btn-slate px-3 py-1.5 text-xs">關閉 ✕</button>
       </div>
@@ -465,7 +465,7 @@
       'use strict';
 
       /* =======================================================
-         1. COMPLETE 26-WORD CHINESE VOCABULARY DATASET
+         1. COMPLETE 34-WORD CHINESE VOCABULARY DATASET
          ======================================================= */
       const VOCAB_LIST = [
         { word: '失利', sentence: '球隊在學界決賽中意外失利，但隊員沒有氣餒，決定明年捲土重來。' },
@@ -493,7 +493,15 @@
         { word: '驟降', sentence: '受強烈寒流影響，明早本港氣溫將會驟降十度，市民外出記得添衣保暖。' },
         { word: '竭力', sentence: '雖然比賽進入最後一分鐘仍落後一球，但全體隊員依然竭力反攻，絕不輕言放棄。' },
         { word: '謬論', sentence: '科學家列舉了大量實驗數據，徹底駁斥了網上流傳的各種偽科學謬論。' },
-        { word: '庇護', sentence: '熱心市民收留了受傷的流浪貓，讓牠免受風吹雨打，得到妥善的庇護。' }
+        { word: '庇護', sentence: '熱心市民收留了受傷的流浪貓，讓牠免受風吹雨打，得到妥善的庇護。' },
+        { word: '歸程', sentence: '結束了五天愉快的畢業旅行後，同學們帶著滿滿的回憶踏上歸程。' },
+        { word: '謀害', sentence: '這部偵探小說講述主角如何抽絲剝繭，揭發反派暗中謀害富商的陰謀。' },
+        { word: '解救', sentence: '消防員冒著濃煙衝進火場，終於成功解救了被困在屋內的兩名小童。' },
+        { word: '無私', sentence: '父母對子女的愛總是無私的，他們默默付出，從不計較回報。' },
+        { word: '執義', sentence: '面對權貴的威逼利誘，這位清官依然執義不屈，堅決維護百姓的公道。' },
+        { word: '惦記', sentence: '婆婆雖然搬到了新居，但心裡依然時刻惦記著孫兒的學業和健康。' },
+        { word: '沉寂', sentence: '夜深人靜時，原本熱鬧的校園陷入一片沉寂，只偶爾聽見微風吹過樹葉的聲音。' },
+        { word: '蘊藏', sentence: '浩瀚的海洋中蘊藏著豐富的天然資源，值得我們好好探索與保護。' }
       ];
 
       /* =======================================================
@@ -664,11 +672,12 @@
       // Subtle pastel candy colors for visual delight on the maze
       const CANDY_COLORS = ['#fde047', '#f472b6', '#38bdf8', '#fb923c', '#a78bfa', '#4ade80'];
 
-      // 26 Distinct Emoji Obstacles placed across the maze (1 per Chinese word)
+      // 34 Distinct Emoji Obstacles placed across the maze (1 per Chinese word)
       const OBSTACLE_EMOJIS = [
         '🚧', '🪨', '🔥', '🌵', '🧊', '🕸️', '⚡', '🌋', '🧱', '🪵',
         '💣', '🍄', '🦀', '🦂', '🦖', '🐉', '🗿', '⛈️', '🌊', '❄️',
-        '🌪️', '🎃', '👾', '🛸', '🔒', '🛑'
+        '🌪️', '🎃', '👾', '🛸', '🔒', '🛑', '☄️', '🧨', '⚓', '🦈',
+        '🐙', '🧲', '🦠', '🪲'
       ];
 
       /* =======================================================
@@ -1014,6 +1023,7 @@
 
       function showStartOverlay() {
         state.mode = 'start';
+        const total = VOCAB_LIST.length;
         showOverlay(`
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/40 text-cyan-300 text-xs font-bold">
             🕹️ 街機中文詞語挑戰
@@ -1023,9 +1033,9 @@
           </h2>
           <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
             親自操控食鬼在迷宮穿梭、吃糖果並避開幽靈！<br/>
-            迷宮內設有 <strong class="text-yellow-300">26 個 Emoji 障礙 🚧🔥🌵</strong>，<br/>
+            迷宮內設有 <strong class="text-yellow-300">${total} 個 Emoji 障礙 🚧🔥🌵</strong>，<br/>
             撞到障礙便會彈出中文詞語，點擊 <strong class="text-amber-300">💡 燈泡</strong> 可看例句提示。<br/>
-            突破全部 <strong class="text-cyan-300">26 個障礙</strong> 即完成挑戰！
+            突破全部 <strong class="text-cyan-300">${total} 個障礙</strong> 即完成挑戰！
           </p>
 
           <!-- Word Order Toggle -->
@@ -1082,7 +1092,7 @@
             <div class="border-l border-slate-700"></div>
             <div>
               <div class="text-[11px] text-slate-400">已收集詞語</div>
-              <div class="font-bold text-base sm:text-lg text-cyan-300 mt-0.5">${state.unlockedIndices.length} / 26</div>
+              <div class="font-bold text-base sm:text-lg text-cyan-300 mt-0.5">${state.unlockedIndices.length} / ${VOCAB_LIST.length}</div>
             </div>
           </div>
           <div class="flex flex-col sm:flex-row gap-2.5 w-full">
@@ -1098,17 +1108,18 @@
         state.mode = 'victory';
         state.victoryShown = true;
         audio.playVictory();
+        const total = VOCAB_LIST.length;
         showOverlay(`
           <div class="text-5xl animate-bounce">🏆</div>
           <h2 class="text-2xl sm:text-3xl font-black text-yellow-300 drop-shadow-[0_0_14px_rgba(250,204,21,0.8)]">
             恭喜全數收集！
           </h2>
           <p class="text-sm text-emerald-200 leading-relaxed">
-            你已成功解鎖全部 <strong class="text-yellow-300">26 個中文詞語</strong>！<br/>
+            你已成功解鎖全部 <strong class="text-yellow-300">${total} 個中文詞語</strong>！<br/>
             目前得分：<span class="font-arcade text-yellow-300 text-xs">${state.score}</span>
           </p>
           <div class="flex flex-col gap-2.5 w-full max-w-[260px]">
-            <button id="btnVicBank" class="arcade-btn btn-blue w-full py-3 text-sm">📖 瀏覽全部 26 個詞語與例句</button>
+            <button id="btnVicBank" class="arcade-btn btn-blue w-full py-3 text-sm">📖 瀏覽全部 ${total} 個詞語與例句</button>
             <button id="btnVicKeepPlaying" class="arcade-btn btn-emerald w-full py-2.5 text-sm">🎮 繼續挑戰高分</button>
             <button id="btnVicRestart" class="arcade-btn btn-slate w-full py-2 text-xs">🔄 重新開始新一局</button>
           </div>
